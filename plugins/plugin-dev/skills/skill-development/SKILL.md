@@ -43,6 +43,8 @@ skill-name/
 
 **Metadata Quality:** The `name` and `description` in YAML frontmatter determine when Claude will use the skill. Be specific about what the skill does and when to use it. Use the third-person (e.g. "This skill should be used when..." instead of "Use this skill when...").
 
+**Activation Compatibility:** Do not rely on `paths:` frontmatter as the only way a skill becomes available. File-pattern activation can vary by client mode and version, so keep concrete trigger phrases in `description` even for file-specific skills. When a plugin needs deterministic file-pattern behavior, implement that behavior with a hook that matches tool inputs and injects context explicitly.
+
 #### Bundled Resources (optional)
 
 ##### Scripts (`scripts/`)
@@ -217,10 +219,11 @@ Working examples in `examples/`:
 2. **Validate SKILL.md**: Has frontmatter with name and description
 3. **Check trigger phrases**: Description includes specific user queries
 4. **Verify writing style**: Body uses imperative/infinitive form, not second person
-5. **Test progressive disclosure**: SKILL.md is lean (~1,500-2,000 words), detailed content in references/
-6. **Check references**: All referenced files exist
-7. **Validate examples**: Examples are complete and correct
-8. **Test scripts**: Scripts are executable and work correctly
+5. **Check activation compatibility**: File-specific skills still have description triggers and do not depend only on `paths:`
+6. **Test progressive disclosure**: SKILL.md is lean (~1,500-2,000 words), detailed content in references/
+7. **Check references**: All referenced files exist
+8. **Validate examples**: Examples are complete and correct
+9. **Test scripts**: Scripts are executable and work correctly
 
 **Use the skill-reviewer agent:**
 ```
@@ -444,6 +447,7 @@ Before finalizing a skill:
 
 **Testing:**
 - [ ] Skill triggers on expected user queries
+- [ ] File-specific skills include description triggers and do not rely only on `paths:`
 - [ ] Content is helpful for intended tasks
 - [ ] No duplicated information across files
 - [ ] References load when needed
@@ -466,7 +470,33 @@ description: This skill should be used when the user asks to "create a hook", "a
 
 **Why good:** Third person, specific phrases, concrete scenarios
 
-### Mistake 2: Too Much in SKILL.md
+### Mistake 2: Depending Only on `paths:` Activation
+
+❌ **Bad:**
+```yaml
+---
+name: terraform-helper
+description: Helps with infrastructure files.
+paths:
+  - "**/*.tf"
+---
+```
+
+**Why bad:** The skill depends on file-pattern activation and has weak description triggers, so it may not load reliably across client modes and versions.
+
+✅ **Good:**
+```yaml
+---
+name: terraform-helper
+description: This skill should be used when the user asks to "edit Terraform", "review .tf files", "change Terraform modules", "debug terraform plan output", or works with Terraform configuration files.
+paths:
+  - "**/*.tf"
+---
+```
+
+**Why good:** File patterns remain useful metadata, while concrete description triggers keep the skill discoverable. For deterministic file-pattern behavior, pair the skill with a `PreToolUse` hook that watches `Read`, `Edit`, `Write`, or `Bash` inputs and injects the relevant guidance.
+
+### Mistake 3: Too Much in SKILL.md
 
 ❌ **Bad:**
 ```
@@ -487,7 +517,7 @@ skill-name/
 
 **Why good:** Progressive disclosure, detailed content loaded only when needed
 
-### Mistake 3: Second Person Writing
+### Mistake 4: Second Person Writing
 
 ❌ **Bad:**
 ```markdown
@@ -507,7 +537,7 @@ Use the grep tool to search for patterns.
 
 **Why good:** Imperative form, direct instructions
 
-### Mistake 4: Missing Resource References
+### Mistake 5: Missing Resource References
 
 ❌ **Bad:**
 ```markdown
